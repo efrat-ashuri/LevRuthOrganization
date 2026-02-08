@@ -7,3 +7,6 @@ class Package(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
     description = Column(String)
+    image_url = "https://via.placeholder.com/150"
+
+

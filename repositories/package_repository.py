@@ -1,6 +1,7 @@
 from sqlalchemy.orm import Session
 from models.package import Package
 
+
 class PackageRepository:
     def __init__(self, db: Session):
         self.db = db
@@ -14,28 +15,43 @@ class PackageRepository:
         return self.db.query(Package).filter(Package.id == package_id).first()
 
     # יצירת חבילה
-    def create(self, name: str, description: str):
-        new_package = Package(name=name, description=description)
+    def create(self, name: str, description: str, image_url: str):
+        new_package = Package(
+            name=name,
+            description=description,
+            image_url=image_url
+        )
         self.db.add(new_package)
         self.db.commit()
         self.db.refresh(new_package)
         return new_package
 
     # עדכון חבילה
-    def update(self, package_id: int, name: str, description: str):
+    def update(
+        self,
+        package_id: int,
+        name: str,
+        description: str,
+        image_url: str
+    ):
         package = self.get_by_id(package_id)
-        if package:
-            package.name = name
-            package.description = description
-            self.db.commit()
-            self.db.refresh(package)
+        if not package:
+            return None
+
+        package.name = name
+        package.description = description
+        package.image_url = image_url
+
+        self.db.commit()
+        self.db.refresh(package)
         return package
 
     # מחיקת חבילה
     def delete(self, package_id: int):
         package = self.get_by_id(package_id)
-        if package:
-            self.db.delete(package)
-            self.db.commit()
-            return True
-        return False
+        if not package:
+            return False
+
+        self.db.delete(package)
+        self.db.commit()
+        return True
