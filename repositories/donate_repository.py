@@ -14,19 +14,27 @@ class DonateRepository:
         return self.db.query(Donate).filter(Donate.id == donate_id).first()
 
     # יצירת תרומה
-    def create(self, name: str, email: str, amount: float, message: str = None):
+    def create(
+        self,
+        name: str,
+        email: str,
+        amount: float,
+        message: str = None,
+        payment_method: str = None
+    ):
         new_donate = Donate(
             name=name,
             email=email,
             amount=amount,
-            message=message
+            message=message,
+            payment_method=payment_method
         )
         self.db.add(new_donate)
         self.db.commit()
         self.db.refresh(new_donate)
         return new_donate
 
-    # עדכון תרומה (למשל אחרי תשלום)
+    # עדכון סטטוס תשלום
     def update_payment_status(
         self,
         donate_id: int,
@@ -45,13 +53,15 @@ class DonateRepository:
         self.db.commit()
         self.db.refresh(donate)
         return donate
-# פונקציה לעדכון פרטים אישיים
+
+    # עדכון פרטים אישיים כולל שיטת תשלום
     def update_details(
-            self,
-            donate_id: int,
-            name: str = None,
-            email: str = None,
-            message: str = None
+        self,
+        donate_id: int,
+        name: str = None,
+        email: str = None,
+        message: str = None,
+        payment_method: str = None
     ):
         donate = self.get_by_id(donate_id)
         if not donate:
@@ -63,17 +73,9 @@ class DonateRepository:
             donate.email = email
         if message:
             donate.message = message
+        if payment_method:
+            donate.payment_method = payment_method
 
         self.db.commit()
         self.db.refresh(donate)
         return donate
-
-    # מחיקת תרומה
-    def delete(self, donate_id: int):
-        donate = self.get_by_id(donate_id)
-        if not donate:
-            return False
-
-        self.db.delete(donate)
-        self.db.commit()
-        return True

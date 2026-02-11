@@ -13,7 +13,6 @@ cloudinary.config(
 ALLOWED_CONTENT_TYPES = {"image/jpeg", "image/png", "image/webp"}
 MAX_FILE_SIZE = 5 * 1024 * 1024  # 5MB
 
-
 def upload_image(file: UploadFile) -> str:
     """
     מקבל UploadFile מ-FastAPI
@@ -25,20 +24,29 @@ def upload_image(file: UploadFile) -> str:
     if file.content_type not in ALLOWED_CONTENT_TYPES:
         raise HTTPException(
             status_code=400,
-            detail="Only JPG, PNG or WEBP images are allowed"
+            detail=f"Only JPG, PNG or WEBP images are allowed, got {file.content_type}"
+        )
+
+    # בדיקת גודל קובץ
+    file.file.seek(0, os.SEEK_END)
+    size = file.file.tell()
+    file.file.seek(0)
+    if size > MAX_FILE_SIZE:
+        raise HTTPException(
+            status_code=400,
+            detail=f"File too large: {size} bytes. Max is {MAX_FILE_SIZE} bytes."
         )
 
     try:
-        # העלאת הקובץ ל-Cloudinary
         result = cloudinary.uploader.upload(
-            file.file,  # כאן אנו שולחים את ה-stream של הקובץ
+            file.file,
             folder="packages",
             resource_type="image"
         )
-        return result["secure_url"]
-
-    except Exception:
+        return result.get("secure_url")
+    except Exception as e:
+        # כאן נציג את ההודעה המלאה מה-cloudinary
         raise HTTPException(
             status_code=500,
-            detail="Image upload failed"
+            detail=f"Image upload failed: {str(e)}"
         )

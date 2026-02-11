@@ -12,4 +12,5 @@ class Donate(Base):
     message = Column(String, nullable=True)
     payment_status = Column(String, default="pending")  # pending by default
     transaction_id = Column(String, nullable=True)      # יתמלא אחרי תשלום
+    payment_method = Column(String, nullable=False, default="credit_card")
     created_at = Column(DateTime, default=datetime.utcnow)
