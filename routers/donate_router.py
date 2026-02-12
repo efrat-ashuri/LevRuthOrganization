@@ -3,13 +3,13 @@ from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 from database import SessionLocal
 from repositories.donate_repository import DonateRepository
+from auth_utils import get_current_user, admin_only
 
 router = APIRouter(
     prefix="/donates",
     tags=["Donates"]
 )
 
-# --- DB Dependency ---
 def get_db():
     db = SessionLocal()
     try:
@@ -17,17 +17,13 @@ def get_db():
     finally:
         db.close()
 
-# ------------------------
-# GET ALL
-# ------------------------
+# --- GET ALL ---
 @router.get("/")
 def get_all_donates(db: Session = Depends(get_db)):
     repo = DonateRepository(db)
     return repo.get_all()
 
-# ------------------------
-# GET ONE
-# ------------------------
+# --- GET ONE ---
 @router.get("/{donate_id}")
 def get_donate(donate_id: int, db: Session = Depends(get_db)):
     repo = DonateRepository(db)
@@ -36,9 +32,7 @@ def get_donate(donate_id: int, db: Session = Depends(get_db)):
         raise HTTPException(status_code=404, detail="Donate not found")
     return donate
 
-# ------------------------
-# POST (יצירת תרומה)
-# ------------------------
+# --- POST (תרומה – כל משתמש יכול) ---
 @router.post("/")
 def create_donate(
     name: str,
@@ -54,15 +48,14 @@ def create_donate(
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-# ------------------------
-# PUT – עדכון תשלום בלבד
-# ------------------------
+# --- PUT – עדכון תשלום (רק מנהל) ---
 @router.put("/{donate_id}/payment")
 def update_payment(
     donate_id: int,
     payment_status: str,
     transaction_id: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user=Depends(admin_only)
 ):
     repo = DonateRepository(db)
     updated = repo.update_payment_status(donate_id, payment_status, transaction_id)
@@ -70,9 +63,7 @@ def update_payment(
         raise HTTPException(status_code=404, detail="Donate not found")
     return updated
 
-# ------------------------
-# PUT – עדכון פרטים אישיים כולל שיטת תשלום
-# ------------------------
+# --- PUT – עדכון פרטים אישיים כולל שיטת תשלום (רק מנהל) ---
 @router.put("/{donate_id}/details")
 def update_donate_details(
     donate_id: int,
@@ -80,7 +71,8 @@ def update_donate_details(
     email: Optional[str] = None,
     message: Optional[str] = None,
     payment_method: Optional[str] = None,
-    db: Session = Depends(get_db)
+    db: Session = Depends(get_db),
+    user=Depends(admin_only)
 ):
     repo = DonateRepository(db)
     updated = repo.update_details(donate_id, name, email, message, payment_method)
